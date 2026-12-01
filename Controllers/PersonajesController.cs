@@ -55,12 +55,29 @@ public class PersonajesController : ControllerBase
     {
         try
         {
-            var eventos = await _eventoService.ListarPorPersonajeAsync(id);
+            var claimUsuarioId = User.FindFirst("sub")?.Value;
+
+            if (!int.TryParse(claimUsuarioId, out var usuarioId))
+            {
+                return Unauthorized();
+            }
+
+            var esAdministrador = User.IsInRole("Administrador");
+
+            var eventos = await _eventoService.ListarPorPersonajeAsync(
+                id,
+                usuarioId,
+                esAdministrador
+            );
+
             return Ok(eventos);
         }
         catch (KeyNotFoundException)
         {
-            return NotFound(new { mensaje = "El personaje no existe." });
+            return NotFound(new
+            {
+                mensaje = "El personaje no existe."
+            });
         }
     }
 
@@ -106,6 +123,7 @@ public class PersonajesController : ControllerBase
         }
 
         var ranking = await _personajeService.ObtenerRankingPorPoderAsync();
+
         return Ok(ranking);
     }
 }

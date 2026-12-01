@@ -60,6 +60,7 @@ builder.Services.AddScoped<IPersonajeService, PersonajeService>();
 builder.Services.AddScoped<ICardPersonajeService, CardPersonajeService>();
 builder.Services.AddScoped<IEventoService, EventoService>();
 builder.Services.AddScoped<IEstadisticaPersonajeService, EstadisticaPersonajeService>();
+builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 
 builder.Services.AddSingleton<ICifradoService, CifradoService>();
 
