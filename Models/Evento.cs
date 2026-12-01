@@ -3,6 +3,9 @@ namespace CatalogoGalacticoApi.Models;
 public class Evento
 {
     public int Id { get; set; }
+    public int UsuarioId { get; set; }
+
+    public Usuario Usuario { get; set; } = null!;
 
     public string Nombre { get; set; } = string.Empty;
 
