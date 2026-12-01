@@ -3,15 +3,20 @@ using CatalogoGalacticoApi.Configuracion;
 using CatalogoGalacticoApi.Data;
 using CatalogoGalacticoApi.Models;
 using CatalogoGalacticoApi.Services;
+using CatalogoGalacticoApi.Middleware;
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-using System.Text;
+
 using System.Threading.RateLimiting;
 using Serilog;
+
+using IPNetwork = System.Net.IPNetwork;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,8 +36,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         mySqlOptions => mySqlOptions.EnableRetryOnFailure()
     ));
 
-// CONTROLLERS Y OPENAPI
+// CONTROLLERS, OPENAPI Y HEALTH CHECKS
 builder.Services.AddControllers();
+
+builder.Services.AddHealthChecks();
 
 builder.Services.AddOpenApi(options =>
 {
@@ -52,6 +59,22 @@ builder.Services.AddOpenApi(options =>
         };
 
         return Task.CompletedTask;
+    });
+});
+
+// CONFIGURACIÓN CORS
+var origenesPermitidos = builder.Configuration
+    .GetSection("Cors:Origins")
+    .Get<string[]>() ?? [];
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("CatalogoGalactico", policy =>
+    {
+        policy
+            .WithOrigins(origenesPermitidos)
+            .AllowAnyHeader()
+            .AllowAnyMethod();
     });
 });
 
@@ -127,13 +150,45 @@ builder.Services.AddRateLimiter(options =>
     });
 });
 
+// MANEJO GLOBAL DE ERRORES
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ManejadorGlobalExcepciones>();
+
+// ENCABEZADOS REENVIADOS (DOCKER Y PROXY)
+builder.Services.Configure<ForwardedHeadersOptions>(opciones =>
+{
+    opciones.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor |
+        ForwardedHeaders.XForwardedProto;
+
+    var redes = builder.Configuration
+        .GetSection("ProxyConfiable:Redes")
+        .Get<string[]>() ?? [];
+
+    foreach (var red in redes)
+    {
+        opciones.KnownIPNetworks.Add(IPNetwork.Parse(red));
+    }
+});
+
 var app = builder.Build();
 
-// CREAR ADMINISTRADOR INICIAL SI NO EXISTE
+// ENCABEZADOS REENVIADOS
+app.UseForwardedHeaders();
+
+// MIDDLEWARES PERSONALIZADOS
+app.UseMiddleware<ContextoPeticionMiddleware>();
+app.UseExceptionHandler();
+
+// PREPARAR BASE DE DATOS Y CREAR ADMINISTRADOR INICIAL
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
+    // Aplicar migraciones pendientes
+    await db.Database.MigrateAsync();
+
+    // Crear administrador si no existen usuarios
     if (!await db.Usuarios.AnyAsync())
     {
         var adminUsuario = app.Configuration["Admin:Usuario"];
@@ -164,7 +219,7 @@ await using (var scope = app.Services.CreateAsyncScope())
         else
         {
             app.Logger.LogWarning(
-                "No hay usuarios y faltan Admin:Usuario / Admin:Clave para crear el administrador inicial"
+                "No hay usuarios y faltan Admin:Usuario / Admin:Clave para crear al administrador inicial"
             );
         }
     }
@@ -184,13 +239,26 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+// HTTPS
+// En Docker y Render el HTTPS normalmente lo administra el proxy.
+if (app.Environment.IsDevelopment() ||
+    !string.IsNullOrEmpty(app.Configuration["https_port"]))
+{
+    app.UseHttpsRedirection();
+}
+
+// CONFIGURACIÓN DEL PIPELINE
+app.UseCors("CatalogoGalactico");
 
 app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
+// ENDPOINTS
 app.MapControllers();
+
+// HEALTH CHECK
+app.MapHealthChecks("/health").DisableRateLimiting();
 
 app.Run();
