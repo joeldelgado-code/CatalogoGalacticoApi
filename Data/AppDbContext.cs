@@ -1,4 +1,3 @@
-
 using CatalogoGalacticoApi.Models;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
@@ -7,7 +6,8 @@ namespace CatalogoGalacticoApi.Data;
 
 public class AppDbContext : DbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    public AppDbContext(DbContextOptions<AppDbContext> options)
+        : base(options)
     {
     }
 
@@ -15,21 +15,58 @@ public class AppDbContext : DbContext
     public DbSet<CardPersonaje> CardsPersonaje => Set<CardPersonaje>();
     public DbSet<Evento> Eventos => Set<Evento>();
     public DbSet<EstadisticaPersonaje> EstadisticasPersonajes => Set<EstadisticaPersonaje>();
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // PERSONAJE
         modelBuilder.Entity<Personaje>(e =>
         {
-            e.Property(p => p.Nombre).IsRequired().HasMaxLength(50);
+            e.Property(p => p.Nombre)
+                .IsRequired()
+                .HasMaxLength(50);
 
-            e.Property(p => p.Especie).IsRequired().HasMaxLength(80);
+            e.Property(p => p.Especie)
+                .IsRequired()
+                .HasMaxLength(80);
 
-            e.Property(p => p.Afiliacion).HasMaxLength(100);
+            e.Property(p => p.Afiliacion)
+                .HasMaxLength(100);
 
-            e.Property(p => p.Faccion).IsRequired();
-            e.Property(p => p.Estado).IsRequired();
+            e.Property(p => p.Faccion)
+                .IsRequired();
+
+            e.Property(p => p.Estado)
+                .IsRequired();
         });
+
+        // USUARIO
+        modelBuilder.Entity<Usuario>(e =>
+        {
+            e.Property(u => u.NombreUsuario)
+                .IsRequired()
+                .HasMaxLength(50);
+
+            e.HasIndex(u => u.NombreUsuario)
+                .IsUnique();
+
+            e.Property(u => u.PasswordHash)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            e.Property(u => u.Rol)
+                .IsRequired()
+                .HasMaxLength(30);
+
+            // Un usuario puede tener muchos eventos.
+            // Cada evento pertenece a un único usuario.
+            e.HasMany(u => u.Eventos)
+                .WithOne(ev => ev.Usuario)
+                .HasForeignKey(ev => ev.UsuarioId)
+                .IsRequired()
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         // ESTADISTICA PERSONAJE
         modelBuilder.Entity<EstadisticaPersonaje>(e =>
         {
@@ -43,7 +80,8 @@ public class AppDbContext : DbContext
                 .HasForeignKey(ep => ep.EventoFallecimientoId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
-         // CARD PERSONAJE
+
+        // CARD PERSONAJE
         modelBuilder.Entity<CardPersonaje>(e =>
         {
             e.Property(c => c.HabilidadEspecial)
@@ -71,13 +109,19 @@ public class AppDbContext : DbContext
         // EVENTO
         modelBuilder.Entity<Evento>(e =>
         {
-            e.Property(ev => ev.Nombre) .IsRequired().HasMaxLength(120);
+            e.Property(ev => ev.Nombre)
+                .IsRequired()
+                .HasMaxLength(120);
 
-            e.Property(ev => ev.Ubicacion).IsRequired().HasMaxLength(150);
+            e.Property(ev => ev.Ubicacion)
+                .IsRequired()
+                .HasMaxLength(150);
 
-            e.Property(ev => ev.Descripcion).HasMaxLength(500);
+            e.Property(ev => ev.Descripcion)
+                .HasMaxLength(500);
 
-            e.Property(ev => ev.Resultado).HasMaxLength(500);
+            e.Property(ev => ev.Resultado)
+                .HasMaxLength(500);
 
             // Participantes: muchos a muchos
             e.HasMany(ev => ev.Participantes)
@@ -116,7 +160,8 @@ public class AppDbContext : DbContext
                         j.HasKey("EventoId", "PersonajeId");
 
                         // Un personaje solo puede fallecer una vez
-                        j.HasIndex("PersonajeId").IsUnique();
+                        j.HasIndex("PersonajeId")
+                            .IsUnique();
 
                         j.ToTable("EventoFallecidos");
                     });

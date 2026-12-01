@@ -11,5 +11,4 @@ public class CardPersonajeDto
     public string Arma { get; set; } = string.Empty;
     public int NivelPeligrosidad { get; set; }
     public string ImagenUrl { get; set; } = string.Empty;
-    public string DebilidadSecreta { get; set; } = string.Empty;
 }

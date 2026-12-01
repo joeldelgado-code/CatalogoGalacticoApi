@@ -36,9 +36,7 @@ public class CardPersonajeService : ICardPersonajeService
             HabilidadEspecial = c.HabilidadEspecial,
             Arma = c.Arma,
             NivelPeligrosidad = c.NivelPeligrosidad,
-            ImagenUrl = c.ImagenUrl,
-            DebilidadSecreta = _cifrado.Descifrar(
-                c.DebilidadSecretaCifrada)
+            ImagenUrl = c.ImagenUrl
         });
     }
 
@@ -63,9 +61,7 @@ public class CardPersonajeService : ICardPersonajeService
             HabilidadEspecial = card.HabilidadEspecial,
             Arma = card.Arma,
             NivelPeligrosidad = card.NivelPeligrosidad,
-            ImagenUrl = card.ImagenUrl,
-            DebilidadSecreta = _cifrado.Descifrar(
-                card.DebilidadSecretaCifrada)
+            ImagenUrl = card.ImagenUrl
         };
     }
 

@@ -134,7 +134,12 @@ namespace CatalogoGalacticoApi.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("varchar(150)");
 
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
 
                     b.ToTable("Eventos");
                 });
@@ -174,6 +179,37 @@ namespace CatalogoGalacticoApi.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Personajes");
+                });
+
+            modelBuilder.Entity("CatalogoGalacticoApi.Models.Usuario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("NombreUsuario")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Rol")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NombreUsuario")
+                        .IsUnique();
+
+                    b.ToTable("Usuarios");
                 });
 
             modelBuilder.Entity("EventoFallecido", b =>
@@ -236,6 +272,17 @@ namespace CatalogoGalacticoApi.Migrations
                     b.Navigation("Personaje");
                 });
 
+            modelBuilder.Entity("CatalogoGalacticoApi.Models.Evento", b =>
+                {
+                    b.HasOne("CatalogoGalacticoApi.Models.Usuario", "Usuario")
+                        .WithMany("Eventos")
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("EventoFallecido", b =>
                 {
                     b.HasOne("CatalogoGalacticoApi.Models.Evento", null)
@@ -269,6 +316,11 @@ namespace CatalogoGalacticoApi.Migrations
             modelBuilder.Entity("CatalogoGalacticoApi.Models.Personaje", b =>
                 {
                     b.Navigation("Estadistica");
+                });
+
+            modelBuilder.Entity("CatalogoGalacticoApi.Models.Usuario", b =>
+                {
+                    b.Navigation("Eventos");
                 });
 #pragma warning restore 612, 618
         }
