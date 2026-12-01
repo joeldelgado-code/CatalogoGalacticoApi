@@ -2,6 +2,7 @@
 using CatalogoGalacticoApi.Dtos;
 using CatalogoGalacticoApi.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CatalogoGalacticoApi.Controllers;
 
@@ -10,6 +11,7 @@ namespace CatalogoGalacticoApi.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class EventosController : ControllerBase
 {
     private readonly IEventoService _eventoService;
@@ -24,6 +26,7 @@ public class EventosController : ControllerBase
     /// </summary>
     /// <returns>Lista de eventos con sus participantes y resultados.</returns>
     /// <response code="200">Los eventos se obtuvieron correctamente.</response>
+    /// <response code="401">No se proporcionó un token válido.</response>
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<EventoDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<EventoDto>>> Listar()
@@ -113,6 +116,7 @@ public class EventosController : ControllerBase
         try
         {
             var resultado = await _eventoService.SimularAsync(id);
+
             return Ok(resultado);
         }
         catch (KeyNotFoundException ex)
